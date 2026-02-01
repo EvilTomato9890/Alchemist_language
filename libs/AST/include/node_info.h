@@ -1,0 +1,29 @@
+#ifndef LIBS_AST_INCLUDE_NODE_INFO_H_NCLUDED
+#define LIBS_AST_INCLUDE_NODE_INFO_H_NCLUDED
+
+#include "libs/My_string/include/my_string.h"
+#include "common/keywords/include/keywords.h"
+
+typedef double const_val_type;
+
+enum node_type_t {
+    FUNCTION,
+    CONSTANT,
+    IDENT
+};
+
+union value_t {
+    const_val_type constant;
+    size_t         ident_idx;
+    op_code_t      func;
+};
+
+struct tree_node_t {
+    node_type_t  type;
+    value_t      value;
+    tree_node_t* left;
+    tree_node_t* right;
+};
+
+
+#endif /* LIBS_AST_INCLUDE_NODE_INFO_H_NCLUDED */
