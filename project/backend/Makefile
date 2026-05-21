@@ -92,8 +92,11 @@ EXT_LIB_DIR_5    ?= $(PARENT_DIR)/libs/Unordered_map
 EXT_LIB_TARGET_5 ?= lib
 EXT_LIB_A_5     ?= $(EXT_LIB_DIR_5)/build/lib/libUnordered_map.a  
 
+EXT_LIB_DIR_6    ?= $(PARENT_DIR)/libs/Stack
+EXT_LIB_TARGET_6 ?= lib
+EXT_LIB_A_6     ?= $(EXT_LIB_DIR_6)/build/lib/libStack.a  
 
-EXT_LIBS := $(EXT_LIB_A_1) $(EXT_LIB_A_2) $(EXT_LIB_A_3) $(EXT_LIB_A_4) $(EXT_LIB_A_5) 
+EXT_LIBS := $(EXT_LIB_A_1) $(EXT_LIB_A_2) $(EXT_LIB_A_3) $(EXT_LIB_A_4) $(EXT_LIB_A_5) $(EXT_LIB_A_6)
 
 # ================================================================================
 
@@ -148,6 +151,11 @@ $(EXT_LIB_A_5):
 		CFG="$(CFG)" CXX="$(CXX)" DEFS="$(DEFS)" STD="$(STD)" SAN_FLAGS="$(SAN_FLAGS)" \
 		WARN_FLAGS="$(WARN_FLAGS)" LDFLAGS="$(LDFLAGS)" LDLIBS="$(LDLIBS)"
 
+$(EXT_LIB_A_6):
+	@$(MAKE) -C "$(EXT_LIB_DIR_6)" "$(EXT_LIB_TARGET_6)" \
+		CFG="$(CFG)" CXX="$(CXX)" DEFS="$(DEFS)" STD="$(STD)" SAN_FLAGS="$(SAN_FLAGS)" \
+		WARN_FLAGS="$(WARN_FLAGS)" LDFLAGS="$(LDFLAGS)" LDLIBS="$(LDLIBS)"
+
 
 
 $(OBJ_DIR)/%.o: %.cpp
@@ -166,5 +174,6 @@ test_clean:
 	@$(MAKE) -C $(EXT_LIB_DIR_2) clean || true
 	@$(MAKE) -C $(EXT_LIB_DIR_3) clean || true
 	@$(MAKE) -C $(EXT_LIB_DIR_4) clean || true
+	@$(MAKE) -C $(EXT_LIB_DIR_6) clean || true
 clean:
 	rm -rf $(BUILD_DIR)

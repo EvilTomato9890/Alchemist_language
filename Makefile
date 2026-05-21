@@ -123,9 +123,14 @@ PROJECT_HEADERS_FILE := project_headers.h
 
 # ================================================================================
 
-.PHONY: all clean help project_headers project_libs libs all_libs exe
+.PHONY: all clean help project_headers project_libs libs all_libs exe e2e_test
 
 all: all_libs project_headers exe
+
+e2e_test:
+	@$(MAKE) clean
+	@$(MAKE) CFG=release all
+	@bash project/tests/e2e_full_pipeline.sh
 
 help:
 	@echo "Targets:"
