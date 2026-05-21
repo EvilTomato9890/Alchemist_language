@@ -243,6 +243,7 @@ static tree_node_t* parse_direct_call(parser_state_t* parser, bool value_context
 static tree_node_t* parse_keyword_func_call(parser_state_t* parser, bool value_ctx);
 static void parser_skip_failed_decl(parser_state_t* parser);
 static void parser_skip_block(parser_state_t* parser);
+typedef tree_node_t* (*parse_rule_fn_t)(parser_state_t* parser);
 
 static size_t parse_ident_idx(parser_state_t* parser,
                               const lexer_token_t* token) {
@@ -889,6 +890,26 @@ static bool parser_is_lvalue_assign(const parser_state_t* parser) {
            second->op_code == OP_ASSIGN;
 }
 
+static tree_node_t* parse_left_assoc(parser_state_t* parser,
+                                     parse_rule_fn_t child_parse,
+                                     const op_code_t* op_codes, size_t op_count) {
+    tree_node_t* node = child_parse(parser);
+
+    while (true) {
+        bool matched = false;
+        for (size_t index = 0; index < op_count; ++index) {
+            if (!parser_match_keyword(parser, op_codes[index])) continue;
+            tree_node_t* right_node = child_parse(parser);
+            node = ast_func(op_codes[index], node, right_node);
+            matched = true;
+            break;
+        }
+        if (!matched) break;
+    }
+
+    return node;
+}
+
 static tree_node_t* parse_assign(parser_state_t* parser) {
     if (parser_is_lvalue_assign(parser)) {
         const lexer_token_t* name_tok = parser_advance(parser);
@@ -939,93 +960,23 @@ static tree_node_t* parse_and(parser_state_t* parser) {
 }
 
 static tree_node_t* parse_eq(parser_state_t* parser) {
-    tree_node_t* node = parse_rel(parser);
-
-    while (true) {
-        if (parser_match_keyword(parser, OP_EQ)) {
-            tree_node_t* right_node = parse_rel(parser);
-            node = ast_func(OP_EQ, node, right_node);
-            continue;
-        }
-        if (parser_match_keyword(parser, OP_NEQ)) {
-            tree_node_t* right_node = parse_rel(parser);
-            node = ast_func(OP_NEQ, node, right_node);
-            continue;
-        }
-        break;
-    }
-
-    return node;
+    static const op_code_t op_codes[] = { OP_EQ, OP_NEQ };
+    return parse_left_assoc(parser, parse_rel, op_codes, 2);
 }
 
 static tree_node_t* parse_rel(parser_state_t* parser) {
-    tree_node_t* node = parse_add(parser);
-
-    while (true) {
-        if (parser_match_keyword(parser, OP_LT)) {
-            tree_node_t* right_node = parse_add(parser);
-            node = ast_func(OP_LT, node, right_node);
-            continue;
-        }
-        if (parser_match_keyword(parser, OP_LE)) {
-            tree_node_t* right_node = parse_add(parser);
-            node = ast_func(OP_LE, node, right_node);
-            continue;
-        }
-        if (parser_match_keyword(parser, OP_GT)) {
-            tree_node_t* right_node = parse_add(parser);
-            node = ast_func(OP_GT, node, right_node);
-            continue;
-        }
-        if (parser_match_keyword(parser, OP_GE)) {
-            tree_node_t* right_node = parse_add(parser);
-            node = ast_func(OP_GE, node, right_node);
-            continue;
-        }
-        break;
-    }
-
-    return node;
+    static const op_code_t op_codes[] = { OP_LT, OP_LE, OP_GT, OP_GE };
+    return parse_left_assoc(parser, parse_add, op_codes, 4);
 }
 
 static tree_node_t* parse_add(parser_state_t* parser) {
-    tree_node_t* node = parse_mul(parser);
-
-    while (true) {
-        if (parser_match_keyword(parser, OP_PLUS)) {
-            tree_node_t* right_node = parse_mul(parser);
-            node = ast_func(OP_PLUS, node, right_node);
-            continue;
-        }
-        if (parser_match_keyword(parser, OP_MINUS)) {
-            tree_node_t* right_node = parse_mul(parser);
-            node = ast_func(OP_MINUS, node, right_node);
-            continue;
-        }
-        break;
-    }
-
-    return node;
+    static const op_code_t op_codes[] = { OP_PLUS, OP_MINUS };
+    return parse_left_assoc(parser, parse_mul, op_codes, 2);
 }
 
 static tree_node_t* parse_mul(parser_state_t* parser) {
-    tree_node_t* node = parse_unary(parser);
-
-    while (true) {
-        if (parser_match_keyword(parser, OP_MUL)) {
-            tree_node_t* right_node = parse_unary(parser);
-            node = ast_func(OP_MUL, node, right_node);
-            continue;
-        }
-        if (parser_match_keyword(parser, OP_DIV)) {
-            tree_node_t* right_node = parse_unary(parser);
-            node = ast_func(OP_DIV, node, right_node);
-            continue;
-        }
-        break;
-    }
-
-    return node;
+    static const op_code_t op_codes[] = { OP_MUL, OP_DIV };
+    return parse_left_assoc(parser, parse_unary, op_codes, 2);
 }
 
 static tree_node_t* parse_unary(parser_state_t* parser) {

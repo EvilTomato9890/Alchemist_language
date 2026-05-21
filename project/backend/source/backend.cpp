@@ -619,54 +619,30 @@ static hm_error_t emit_if_stmt(backend_ctx_t* ctx_ptr, const tree_node_t* node_p
 
     if (cond_ptr != nullptr && cond_ptr->type == FUNCTION) {
         op_code_t op_code = cond_ptr->value.func;
+        const char* true_jump = nullptr;
+        const char* false_jump = nullptr;
 
-        if (op_code == OP_EQ || op_code == OP_LT || op_code == OP_GT ||
-            op_code == OP_LE || op_code == OP_GE || op_code == OP_NEQ) {
+        if (op_code == OP_EQ)  true_jump = "JE";
+        if (op_code == OP_LT)  true_jump = "JB";
+        if (op_code == OP_GT)  true_jump = "JA";
+        if (op_code == OP_NEQ) false_jump = "JE";
+        if (op_code == OP_LE)  false_jump = "JA";
+        if (op_code == OP_GE)  false_jump = "JB";
 
+        if (true_jump != nullptr || false_jump != nullptr) {
             hm_error_t erro_code = emit_expr(ctx_ptr, cond_ptr->left);
             if (erro_code != HM_ERR_OK) return erro_code;
-
             erro_code = emit_expr(ctx_ptr, cond_ptr->right);
             if (erro_code != HM_ERR_OK) return erro_code;
 
-            if (op_code == OP_EQ) {
-                emit_jump_id(ctx_ptr, "JE", "iftrue", labl_true);
+            if (true_jump != nullptr) {
+                emit_jump_id(ctx_ptr, true_jump, "iftrue", labl_true);
                 emit_jump_id(ctx_ptr, "JUMP", "ifend", labl_end);
                 emit_label_id(ctx_ptr, "iftrue", labl_true);
-                erro_code = emit_stmt(ctx_ptr, body_ptr);
-                if (erro_code != HM_ERR_OK) return erro_code;
-                emit_label_id(ctx_ptr, "ifend", labl_end);
-                return HM_ERR_OK;
+            } else {
+                emit_jump_id(ctx_ptr, false_jump, "ifend", labl_end);
             }
 
-            if (op_code == OP_NEQ) {
-                emit_jump_id(ctx_ptr, "JE", "ifend", labl_end);
-                erro_code = emit_stmt(ctx_ptr, body_ptr);
-                if (erro_code != HM_ERR_OK) return erro_code;
-                emit_label_id(ctx_ptr, "ifend", labl_end);
-                return HM_ERR_OK;
-            }
-
-            if (op_code == OP_LT) {
-                emit_jump_id(ctx_ptr, "JB", "iftrue", labl_true);
-            } else if (op_code == OP_GT) {
-                emit_jump_id(ctx_ptr, "JA", "iftrue", labl_true);
-            } else if (op_code == OP_LE) {
-                emit_jump_id(ctx_ptr, "JA", "ifend", labl_end);
-                erro_code = emit_stmt(ctx_ptr, body_ptr);
-                if (erro_code != HM_ERR_OK) return erro_code;
-                emit_label_id(ctx_ptr, "ifend", labl_end);
-                return HM_ERR_OK;
-            } else if (op_code == OP_GE) {
-                emit_jump_id(ctx_ptr, "JB", "ifend", labl_end);
-                erro_code = emit_stmt(ctx_ptr, body_ptr);
-                if (erro_code != HM_ERR_OK) return erro_code;
-                emit_label_id(ctx_ptr, "ifend", labl_end);
-                return HM_ERR_OK;
-            }
-
-            emit_jump_id(ctx_ptr, "JUMP", "ifend", labl_end);
-            emit_label_id(ctx_ptr, "iftrue", labl_true);
             erro_code = emit_stmt(ctx_ptr, body_ptr);
             if (erro_code != HM_ERR_OK) return erro_code;
             emit_label_id(ctx_ptr, "ifend", labl_end);

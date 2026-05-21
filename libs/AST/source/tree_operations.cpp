@@ -87,22 +87,73 @@ tree_node_t* init_node_with_dump(node_type_t node_type, value_t value, tree_node
     return node;
 }
 
-error_code destroy_node_recursive(tree_node_t* node, size_t* removed_out) {
+static bool was_node_released(const tree_node_t* const* freed_nodes, size_t freed_count,
+                             const tree_node_t* node) {
+    for (size_t idx = 0; idx < freed_count; ++idx) {
+        if (freed_nodes[idx] == node) return true;
+    }
+    return false;
+}
+
+static error_code append_released_node(tree_node_t*** freed_nodes, size_t* freed_count,
+                                       size_t* freed_capacity, tree_node_t* node) {
+    HARD_ASSERT(freed_nodes    != nullptr, "freed_nodes is nullptr");
+    HARD_ASSERT(freed_count    != nullptr, "freed_count is nullptr");
+    HARD_ASSERT(freed_capacity != nullptr, "freed_capacity is nullptr");
+
+    if (*freed_count >= *freed_capacity) {
+        size_t new_capacity = (*freed_capacity == 0) ? 128 : (*freed_capacity * 2);
+        tree_node_t** resized = (tree_node_t**)realloc(*freed_nodes,
+                                                       new_capacity * sizeof(tree_node_t*));
+        if (resized == nullptr) return ERROR_MEM_ALLOC;
+        *freed_nodes = resized;
+        *freed_capacity = new_capacity;
+    }
+
+    (*freed_nodes)[*freed_count] = node;
+    (*freed_count)++;
+    return ERROR_NO;
+}
+
+static error_code destroy_node_recursive_impl(tree_node_t* node, size_t* removed_out,
+                                              tree_node_t*** freed_nodes, size_t* freed_count,
+                                              size_t* freed_capacity) {
     error_code error = ERROR_NO;
     size_t removed_local = 0;
     if (node == nullptr) {
         if (removed_out != nullptr) *removed_out = 0;
         return error;
     }
+
+    if (was_node_released((const tree_node_t* const*)*freed_nodes, *freed_count, node)) {
+        if (removed_out != nullptr) *removed_out = 0;
+        return error;
+    }
+
     size_t left_removed = 0;
-    error |= destroy_node_recursive(node->left, &left_removed);
+    error |= destroy_node_recursive_impl(node->left, &left_removed,
+                                         freed_nodes, freed_count, freed_capacity);
 
     size_t right_removed = 0;
-    error |= destroy_node_recursive(node->right, &right_removed);
+    error |= destroy_node_recursive_impl(node->right, &right_removed,
+                                         freed_nodes, freed_count, freed_capacity);
 
+    error |= append_released_node(freed_nodes, freed_count, freed_capacity, node);
     free(node);
     removed_local = 1 + left_removed + right_removed;
     if (removed_out != nullptr) *removed_out = removed_local;
+    return error;
+}
+
+error_code destroy_node_recursive(tree_node_t* node, size_t* removed_out) {
+    tree_node_t** freed_nodes = nullptr;
+    size_t freed_count = 0;
+    size_t freed_capacity = 0;
+
+    error_code error = destroy_node_recursive_impl(node, removed_out,
+                                                   &freed_nodes, &freed_count,
+                                                   &freed_capacity);
+    free(freed_nodes);
     return error;
 }
 

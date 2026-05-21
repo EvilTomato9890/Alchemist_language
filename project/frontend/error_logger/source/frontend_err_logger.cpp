@@ -72,10 +72,10 @@ void print_diags(FILE* stream, c_string_t buffer,
                     filename != nullptr ? filename : "<missed file>", diag->line, diag->column);
         } else {
             LOGGER_ERROR("Wrong source type");
-            fprintf(stream, "%s:%zu:%zu:" RED_CONSOLE " unkown source error: " RESET_CONSOLE,
+            fprintf(stream, "%s:%zu:%zu:" RED_CONSOLE " unknown source error: " RESET_CONSOLE,
                     filename != nullptr ? filename : "<missed file>", diag->line, diag->column);
         }
-        fprintf(stream, diag->message);
+        fprintf(stream, "%s", diag->message);
         fputc('\n', stream);
 
         size_t line_start = 0;
